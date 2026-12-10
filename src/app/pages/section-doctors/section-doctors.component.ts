@@ -188,6 +188,20 @@ export default class SectionDoctorsComponent {
                         label: _('instagram url'),
                       },
                     },
+                    {
+                      // The website lists the doctor on these branch pages (/new-cairo, /nasr-city).
+                      key: 'branches',
+                      type: 'select-field',
+                      className: 'col-12 md:col-6',
+                      props: {
+                        multiple: true,
+                        label: _('branches'),
+                        options: [
+                          { label: _('New Cairo'), value: 'new-cairo' },
+                          { label: _('Nasr City'), value: 'nasr-city' },
+                        ],
+                      },
+                    },
                   ]),
                 ],
               },

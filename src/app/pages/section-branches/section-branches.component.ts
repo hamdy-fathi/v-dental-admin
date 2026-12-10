@@ -156,6 +156,19 @@ export default class SectionBranchesComponent {
                         required: true,
                       },
                     },
+                    {
+                      // Shown on the website's branch page. Name files descriptively before uploading
+                      // (e.g. "v-dental-new-cairo-reception.jpg"); the name becomes the image URL.
+                      key: 'images',
+                      type: 'multi-files-field',
+                      className: 'col-12',
+                      props: {
+                        label: _('branch photos'),
+                        accept: 'image/*',
+                        mode: this.type() === 'update' ? 'update' : 'store',
+                        mediaAccessKey: 'images',
+                      },
+                    },
                   ]),
                 ],
               },

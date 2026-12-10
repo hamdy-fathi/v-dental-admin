@@ -58,6 +58,16 @@ export class BlogFieldsService {
             },
           },
           {
+            // Doctor who wrote or reviewed the post, e.g. "Dr. Omar El-Nashaar". Shown under the
+            // article title and sent to Google as the author; leave empty to credit the clinic.
+            key: 'author',
+            type: 'input-field',
+            className: 'md:col-6 col-12',
+            props: {
+              label: _('author (doctor)'),
+            },
+          },
+          {
             key: 'description',
             type: 'editor-field',
             className: 'col-12',
@@ -94,6 +104,12 @@ export class BlogFieldsService {
           key: 'slug',
           type: 'input-field',
           className: 'md:col-4 col-12',
+          // The slug is the post URL: keep it lower-case with hyphens, no spaces.
+          // The API also normalizes it (trims, drops symbols) and rejects duplicates.
+          parsers: [
+            (value: unknown) =>
+              typeof value === 'string' ? value.toLowerCase().replace(/[\s_]+/g, '-') : value,
+          ],
           props: {
             required: true,
             label: _('slug'),
