@@ -50,6 +50,8 @@ export class BlogModel {
     shortDescription: string | null;
     metaTitle: string | null;
     metaDescription: string | null;
+    /** Questions & answers shown under the post (this language only). */
+    faqs?: Array<{ question: string | null; answer: string | null }>;
     language_id: number | null;
   }>;
 

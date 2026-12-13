@@ -181,6 +181,18 @@ export default class HeaderComponent {
       ]),
     },
     {
+      label: this.#translate.instant(_('Gallery')),
+      icon: 'pi pi-images',
+      routerLink: '/section-gallery',
+      routerLinkActiveOptions: { exact: true },
+      visible: this.#checkVisibility([
+        'CEO',
+        'CONTENT_MANAGER',
+        'SUPER_ADMIN',
+        'SYSTEM_ADMIN',
+      ]),
+    },
+    {
       label: this.#translate.instant(_('Blogs')),
       icon: 'pi pi-book',
       routerLink: '/blogs',

@@ -25,10 +25,36 @@ import { AnimationElementDirective } from '../../directives/animation-element.di
         let f = $first;
         let l = $last
       ) {
-        <div class="flex align-items-start" [ngClass]="{ 'gap-2': !f }">
+        <div
+          class="flex align-items-start"
+          [ngClass]="{ 'gap-2': !f || props.sortable || props.removableFirst }"
+        >
           <formly-field [field]="field" class="flex-auto"></formly-field>
-          <div class="p-field">
-            @if (!f) {
+          <div class="p-field flex gap-1">
+            <!-- Opt-in: props.sortable shows move up/down; props.removableFirst lets the first row be deleted. -->
+            @if (props.sortable) {
+              <button
+                pButton
+                type="button"
+                class="delete-repeater text-xs p-2 p-button-secondary p-button-outlined"
+                icon="fas fa-arrow-up text-xs"
+                [disabled]="f"
+                [attr.aria-label]="props.moveUpText"
+                [attr.title]="props.moveUpText"
+                (click)="reorderUp(i)"
+              ></button>
+              <button
+                pButton
+                type="button"
+                class="delete-repeater text-xs p-2 p-button-secondary p-button-outlined"
+                icon="fas fa-arrow-down text-xs"
+                [disabled]="l"
+                [attr.aria-label]="props.moveDownText"
+                [attr.title]="props.moveDownText"
+                (click)="reorderDown(i)"
+              ></button>
+            }
+            @if (!f || props.removableFirst) {
               <button
                 pButton
                 type="button"

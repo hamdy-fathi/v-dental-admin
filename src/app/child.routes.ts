@@ -7,6 +7,7 @@ import { sectionBranchesRoutes } from '@pages/section-branches/section-branches.
 import { sectionDoctorsRoutes } from '@pages/section-doctors/section-doctors.routes';
 import { sectionFiveRoutes } from '@pages/section-five/section-five.routes';
 import { sectionFourRoutes } from '@pages/section-four/section-four.routes';
+import { sectionGalleryRoutes } from '@pages/section-gallery/section-gallery.routes';
 import { sectionOneRoutes } from '@pages/section-one/section-one.routes';
 import { sectionReviewsRoutes } from '@pages/section-reviews/section-reviews.routes';
 import { sectionThreeRoutes } from '@pages/section-three/section-three.routes';
@@ -25,6 +26,7 @@ export default [
   ...sectionFiveRoutes,
   ...sectionReviewsRoutes,
   ...sectionBranchesRoutes,
+  ...sectionGalleryRoutes,
   ...sectionDoctorsRoutes,
   ...userRoutes,
 ] as Route[];

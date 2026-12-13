@@ -96,6 +96,46 @@ export class BlogFieldsService {
               autoResize: true,
             },
           },
+          {
+            // Shown in a "Questions about this topic" band under the post, in this language only, and
+            // sent to Google as FAQ data. Rows with an empty question or answer are skipped.
+            key: 'faqs',
+            type: 'repeat-field',
+            className: 'col-12',
+            props: {
+              label: _('questions & answers'),
+              description: this.translate.instant(
+                _('shown under the post in this language. leave empty for no questions.'),
+              ),
+              addBtnText: this.translate.instant(_('add question')),
+              moveUpText: this.translate.instant(_('move up')),
+              moveDownText: this.translate.instant(_('move down')),
+              sortable: true,
+              removableFirst: true,
+            },
+            fieldArray: this.fieldBuilder.fieldBuilder([
+              {
+                key: 'question',
+                type: 'input-field',
+                className: 'col-12',
+                props: {
+                  label: _('question'),
+                  maxLength: 200,
+                },
+              },
+              {
+                key: 'answer',
+                type: 'textarea-field',
+                className: 'col-12',
+                props: {
+                  label: _('answer'),
+                  rows: 3,
+                  autoResize: true,
+                  maxLength: 1500,
+                },
+              },
+            ]),
+          },
         ],
         'content',
       ),

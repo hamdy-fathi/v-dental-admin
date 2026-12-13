@@ -1,0 +1,223 @@
+<p-card styleClass="border-bottom-3 border-primary">
+  @if (loading()) {
+    <div class="flex justify-content-center align-items-center" style="min-height: 200px">
+      <app-spinner />
+    </div>
+  } @else if (loadFailed()) {
+    <div class="flex flex-column align-items-center gap-3 text-center py-6">
+      <i class="pi pi-exclamation-triangle text-4xl text-orange-500"></i>
+      <p class="m-0 font-medium">
+        {{ "the gallery could not be loaded. if this is a new setup, the server update for the gallery may not be deployed yet." | translate }}
+      </p>
+      <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-refresh" [label]="'try again' | translate" (click)="load()"></button>
+    </div>
+  } @else {
+    <div class="flex align-items-center justify-content-between flex-wrap gap-3 mb-2">
+      <div class="flex align-items-center gap-2">
+        <i class="fas fa-images text-primary text-xl"></i>
+        <h2 class="font-semibold capitalize text-lg line-height-2 m-0">
+          {{ "Section Gallery Settings" | translate }}
+        </h2>
+      </div>
+      <label for="gallery-active" class="flex align-items-center gap-2 cursor-pointer">
+        <p-toggleswitch inputId="gallery-active" [(ngModel)]="isActive" />
+        <span class="font-medium">{{ "show on homepage" | translate }}</span>
+      </label>
+    </div>
+    <p class="m-0 text-sm text-color-secondary">
+      {{ "photos of the clinic shown on the homepage, just before the branches. visitors can filter them by area and open them full screen." | translate }}
+    </p>
+
+    <p-divider />
+
+    <h3 class="text-base font-semibold capitalize mt-0 mb-1">{{ "section text" | translate }}</h3>
+    <p class="mt-0 mb-3 text-xs text-color-secondary">
+      {{ "leave a field empty to use the default text shown in grey." | translate }}
+    </p>
+    <div class="grid">
+      @for (lang of languages; track lang) {
+        <div class="col-12 md:col-6 flex flex-column gap-3" [attr.dir]="lang === 'ar' ? 'rtl' : 'ltr'">
+          <span class="font-semibold text-sm text-primary">{{ (lang === "en" ? "english" : "arabic") | translate }}</span>
+          <div class="flex flex-column gap-1">
+            <label class="text-sm font-medium" [for]="'gallery-title-' + lang">{{ "title" | translate }}</label>
+            <input
+              pInputText
+              [id]="'gallery-title-' + lang"
+              class="w-full"
+              maxlength="120"
+              [(ngModel)]="text[lang].title"
+              [placeholder]="defaults[lang].title"
+            />
+          </div>
+          <div class="flex flex-column gap-1">
+            <label class="text-sm font-medium" [for]="'gallery-subtitle-' + lang">{{ "subtitle" | translate }}</label>
+            <textarea
+              pTextarea
+              [id]="'gallery-subtitle-' + lang"
+              class="w-full"
+              rows="2"
+              maxlength="300"
+              [(ngModel)]="text[lang].subtitle"
+              [placeholder]="defaults[lang].subtitle"
+            ></textarea>
+          </div>
+        </div>
+      }
+    </div>
+
+    <p-divider />
+
+    <h3 class="text-base font-semibold capitalize mt-0 mb-1">
+      {{ "photos" | translate }} <span class="text-color-secondary font-normal">({{ photos().length }})</span>
+    </h3>
+    <p class="mt-0 mb-3 text-xs text-color-secondary">
+      {{ "the first photo is shown largest. on phones the photos are shown as one row that visitors swipe." | translate }}
+    </p>
+
+    <input
+      #fileInput
+      type="file"
+      class="hidden"
+      multiple
+      accept="image/jpeg,image/png,image/webp"
+      (change)="upload(fileInput.files); fileInput.value = ''"
+    />
+    <div
+      class="gallery-drop border-round-xl p-5 text-center cursor-pointer"
+      [class.is-dragging]="dragging()"
+      role="button"
+      tabindex="0"
+      (click)="fileInput.click()"
+      (keydown.enter)="fileInput.click()"
+      (keydown.space)="$event.preventDefault(); fileInput.click()"
+      (dragover)="$event.preventDefault(); dragging.set(true)"
+      (dragleave)="dragging.set(false)"
+      (drop)="onDrop($event)"
+    >
+      @if (uploading()) {
+        <i class="pi pi-spin pi-spinner text-3xl text-primary"></i>
+        <p class="m-0 mt-2 font-medium">{{ "uploading" | translate }} ({{ uploading() }})…</p>
+      } @else {
+        <i class="pi pi-cloud-upload text-4xl text-primary"></i>
+        <p class="m-0 mt-2 font-medium">{{ "drop photos here, or click to choose" | translate }}</p>
+        <p class="m-0 mt-1 text-xs text-color-secondary">
+          {{ "jpg, png or webp, up to 10 mb each. name files descriptively before uploading (e.g. v-dental-new-cairo-reception.jpg): the name becomes the image address." | translate }}
+        </p>
+      }
+    </div>
+    @if (skipped().length) {
+      <p class="mt-2 mb-0 text-sm text-orange-600">
+        {{ "not uploaded (not a jpg/png/webp image, larger than 10 mb, or the upload failed):" | translate }}
+        {{ skipped().join(", ") }}
+      </p>
+    }
+
+    @if (!photos().length) {
+      <p class="mt-4 mb-0 p-3 border-round-lg surface-100 text-sm">
+        {{ "no photos yet. until you add some, the homepage shows the clinic's built-in photos." | translate }}
+      </p>
+    }
+
+    <ol class="list-none p-0 m-0 mt-4 flex flex-column gap-3">
+      @for (photo of photos(); track photo; let i = $index, first = $first, last = $last) {
+        <li class="border-1 surface-border border-round-xl p-3 flex flex-column md:flex-row gap-3">
+          <div class="flex align-items-start gap-3">
+            <span class="font-semibold text-color-secondary w-1rem pt-1">{{ i + 1 }}</span>
+            <img [src]="mediaUrl(photo.image)" [alt]="photo.caption_en || photo.image" class="gallery-thumb border-round-lg" />
+          </div>
+
+          <div class="grid flex-1 m-0">
+            <div class="col-12 lg:col-6 flex flex-column gap-1">
+              <label class="text-sm font-medium" [for]="'caption-en-' + i">{{ "caption (english)" | translate }}</label>
+              <input pInputText [id]="'caption-en-' + i" class="w-full" maxlength="120" [(ngModel)]="photo.caption_en" placeholder="e.g. Reception" />
+            </div>
+            <div class="col-12 lg:col-6 flex flex-column gap-1" dir="rtl">
+              <label class="text-sm font-medium" [for]="'caption-ar-' + i">{{ "caption (arabic)" | translate }}</label>
+              <input pInputText [id]="'caption-ar-' + i" class="w-full" maxlength="120" [(ngModel)]="photo.caption_ar" placeholder="مثال: الاستقبال" />
+            </div>
+            <div class="col-12 sm:col-6 flex flex-column gap-1">
+              <label class="text-sm font-medium" [for]="'area-' + i">{{ "area (filter)" | translate }}</label>
+              <p-select
+                [inputId]="'area-' + i"
+                [options]="areaOptions"
+                optionLabel="label"
+                optionValue="value"
+                [(ngModel)]="photo.area"
+                [showClear]="true"
+                [placeholder]="'choose an area' | translate"
+                appendTo="body"
+                styleClass="w-full"
+              />
+            </div>
+            <div class="col-12 sm:col-6 flex flex-column gap-1">
+              <label class="text-sm font-medium" [for]="'branch-' + i">{{ "branch" | translate }}</label>
+              <p-select
+                [inputId]="'branch-' + i"
+                [options]="branchOptions"
+                optionLabel="label"
+                optionValue="value"
+                [(ngModel)]="photo.branch"
+                [showClear]="true"
+                [placeholder]="'optional' | translate"
+                appendTo="body"
+                styleClass="w-full"
+              />
+            </div>
+          </div>
+
+          <div class="flex md:flex-column gap-2 justify-content-end">
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-secondary p-button-outlined"
+              icon="pi pi-arrow-up"
+              [disabled]="first"
+              [attr.aria-label]="'move up' | translate"
+              [attr.title]="'move up' | translate"
+              (click)="move(i, -1)"
+            ></button>
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-secondary p-button-outlined"
+              icon="pi pi-arrow-down"
+              [disabled]="last"
+              [attr.aria-label]="'move down' | translate"
+              [attr.title]="'move down' | translate"
+              (click)="move(i, 1)"
+            ></button>
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-danger p-button-outlined"
+              icon="pi pi-trash"
+              [attr.aria-label]="'delete photo' | translate"
+              [attr.title]="'delete photo' | translate"
+              (click)="remove(i)"
+            ></button>
+          </div>
+        </li>
+      }
+    </ol>
+
+    <div class="mt-4 pt-4 border-top-1 border-300 flex justify-content-end gap-2">
+      <button
+        pButton
+        type="button"
+        class="capitalize text-base p-button-sm p-button-outlined p-button-secondary"
+        [label]="'cancel' | translate"
+        [disabled]="saving() || uploading() > 0"
+        (click)="load()"
+      ></button>
+      <button
+        pButton
+        type="button"
+        class="capitalize text-base p-button-sm p-button-success w-13rem bg-primary-color border-none shadow-none"
+        [loading]="saving()"
+        [disabled]="uploading() > 0"
+        [label]="'save changes' | translate"
+        (click)="save()"
+      ></button>
+    </div>
+  }
+</p-card>

@@ -150,6 +150,19 @@ export default class SidebarComponent {
           ]),
         },
         {
+          name: 'Section Gallery',
+          routerlink: 'section-gallery',
+          visible: this.#checkVisibility([
+            'CEO',
+            'TECH_SUPPORT',
+            'STORE_MANAGER',
+            'SUPER_ADMIN',
+            'INVENTORY_MANAGER',
+            'CONTENT_MANAGER',
+            'SYSTEM_ADMIN',
+          ]),
+        },
+        {
           name: 'Section Doctors',
           routerlink: 'section-doctors',
           visible: this.#checkVisibility([
