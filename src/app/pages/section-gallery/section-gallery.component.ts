@@ -34,9 +34,16 @@ type GalleryPhoto = {
   image: string;
   caption_en: string;
   caption_ar: string;
+  /** The category id. */
   area: string | null;
   branch: string | null;
 };
+
+/** A filter button on the website. Photos point to it by id, so renaming keeps its photos. */
+type GalleryCategory = { id: string; name_en: string; name_ar: string };
+
+/** Must match MAX_GALLERY_CATEGORIES in the backend. */
+const MAX_CATEGORIES = 12;
 
 /** The upload endpoint takes at most 10 files per request, 10 MB each (before WebP compression). */
 const UPLOAD_BATCH = 10;
@@ -44,8 +51,9 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**
- * Homepage "Inside the clinic" gallery: show/hide, section title and subtitle per language, and the
- * photos (shared by both languages, each with an English and an Arabic caption).
+ * Homepage "Inside the clinic" gallery: show/hide, section title and subtitle per language, the
+ * filter categories, and the photos (shared by both languages, each with an English and an Arabic
+ * caption).
  */
 @Component({
   selector: 'app-section-gallery',
@@ -103,6 +111,12 @@ export default class SectionGalleryComponent {
     ar: { title: '', subtitle: '' },
   };
   photos = signal<GalleryPhoto[]>([]);
+  categories = signal<GalleryCategory[]>([]);
+  /** Options for each photo's category list; rebuilt when categories change. */
+  categoryOptions: Array<{ label: string; value: string }> = [];
+  /** Set when Save was pressed with a category that has no name. */
+  showCategoryErrors = signal(false);
+  readonly maxCategories = MAX_CATEGORIES;
   #languageIds: Record<Lang, number> = { en: 1, ar: 2 };
 
   // Same text the website uses when these are left empty.
@@ -119,19 +133,11 @@ export default class SectionGalleryComponent {
     },
   };
 
-  areaOptions: Array<{ label: string; value: string }> = [];
   branchOptions: Array<{ label: string; value: string }> = [];
 
   ngOnInit() {
     const t = (key: string) => this.#translate.instant(key);
-    // Values must match the backend (GALLERY_AREAS / GALLERY_BRANCHES) and the website filters.
-    this.areaOptions = [
-      { label: t(_('reception & waiting')), value: 'reception' },
-      { label: t(_('treatment rooms')), value: 'rooms' },
-      { label: t(_('entrance')), value: 'entrance' },
-      { label: t(_('our team')), value: 'team' },
-      { label: t(_('equipment')), value: 'equipment' },
-    ];
+    // Values must match the backend (GALLERY_BRANCHES) and the website.
     this.branchOptions = [
       { label: t(_('both branches')), value: 'both' },
       { label: t(_('new cairo')), value: 'new-cairo' },
@@ -167,6 +173,15 @@ export default class SectionGalleryComponent {
             };
           }
           this.isActive = gallery?.is_active ?? true;
+          this.categories.set(
+            (gallery?.categories ?? []).map((c: any) => ({
+              id: c.id,
+              name_en: c.name_en ?? '',
+              name_ar: c.name_ar ?? '',
+            })),
+          );
+          this.refreshCategoryOptions();
+          this.showCategoryErrors.set(false);
           this.photos.set(
             (gallery?.photos ?? []).map((p: any) => ({
               image: p.image,
@@ -250,9 +265,73 @@ export default class SectionGalleryComponent {
     this.photos.update((list) => list.filter((_, i) => i !== index));
   }
 
+  refreshCategoryOptions() {
+    this.categoryOptions = this.categories()
+      .filter((c) => c.name_en.trim() || c.name_ar.trim())
+      .map((c) => ({ label: c.name_en.trim() || c.name_ar.trim(), value: c.id }));
+  }
+
+  photosIn(id: string) {
+    return this.photos().filter((p) => p.area === id).length;
+  }
+
+  /** Translation key for "N photos", with the singular and the Arabic plural forms. */
+  photoCountKey(count: number) {
+    if (count === 0) return _('no photos');
+    if (count === 1) return _('1 photo');
+    if (count === 2) return _('2 photos');
+    return count <= 10 ? _('n photos') : _('11+ photos');
+  }
+
+  isUnnamed(category: GalleryCategory) {
+    return !category.name_en.trim() && !category.name_ar.trim();
+  }
+
+  hasUnnamedCategory() {
+    return this.categories().some((c) => this.isUnnamed(c));
+  }
+
+  addCategory() {
+    if (this.categories().length >= MAX_CATEGORIES) return;
+    const ids = new Set(this.categories().map((c) => c.id));
+    let id: string;
+    do {
+      id = `c-${Math.random().toString(36).slice(2, 8)}`;
+    } while (ids.has(id));
+    this.categories.update((list) => [...list, { id, name_en: '', name_ar: '' }]);
+    this.refreshCategoryOptions();
+  }
+
+  moveCategory(index: number, step: -1 | 1) {
+    this.categories.update((list) => {
+      const next = [...list];
+      const target = index + step;
+      if (target < 0 || target >= next.length) return list;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+    this.refreshCategoryOptions();
+  }
+
+  /** Its photos stay in the gallery, shown under "All" only. Nothing is saved until Save. */
+  removeCategory(index: number) {
+    const removed = this.categories()[index];
+    this.categories.update((list) => list.filter((_, i) => i !== index));
+    this.photos.update((list) =>
+      list.map((p) => (p.area === removed?.id ? { ...p, area: null } : p)),
+    );
+    this.refreshCategoryOptions();
+  }
+
   save() {
     if (this.uploading() || this.saving()) return;
+    if (this.hasUnnamedCategory()) {
+      this.showCategoryErrors.set(true);
+      return;
+    }
+    this.showCategoryErrors.set(false);
     const clean = (value?: string | null) => value?.trim() || null;
+    const categoryIds = new Set(this.categories().map((c) => c.id));
     const body = {
       is_active: this.isActive,
       content: (['en', 'ar'] as Lang[]).map((lang) => ({
@@ -260,11 +339,16 @@ export default class SectionGalleryComponent {
         title: clean(this.text[lang].title),
         subtitle: clean(this.text[lang].subtitle),
       })),
+      categories: this.categories().map((c) => ({
+        id: c.id,
+        name_en: clean(c.name_en),
+        name_ar: clean(c.name_ar),
+      })),
       photos: this.photos().map((p) => ({
         image: p.image,
         caption_en: clean(p.caption_en),
         caption_ar: clean(p.caption_ar),
-        area: p.area || null,
+        area: p.area && categoryIds.has(p.area) ? p.area : null,
         branch: p.branch || null,
       })),
     };

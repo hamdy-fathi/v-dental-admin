@@ -25,7 +25,7 @@
       </label>
     </div>
     <p class="m-0 text-sm text-color-secondary">
-      {{ "photos of the clinic shown on the homepage, just before the branches. visitors can filter them by area and open them full screen." | translate }}
+      {{ "photos of the clinic shown on the homepage, just before the branches. visitors can filter them by category and open them full screen." | translate }}
     </p>
 
     <p-divider />
@@ -64,6 +64,102 @@
         </div>
       }
     </div>
+
+    <p-divider />
+
+    <h3 class="text-base font-semibold capitalize mt-0 mb-1">
+      {{ "categories" | translate }} <span class="text-color-secondary font-normal">({{ categories().length }})</span>
+    </h3>
+    <p class="mt-0 mb-3 text-xs text-color-secondary">
+      {{ "the filter buttons above the photos, in this order. a button only shows when at least one photo is in it. renaming a category keeps its photos." | translate }}
+    </p>
+
+    <ol class="list-none p-0 m-0 flex flex-column gap-2">
+      @for (category of categories(); track category.id; let i = $index, first = $first, last = $last) {
+        <li class="border-1 surface-border border-round-xl p-3 flex flex-column md:flex-row md:align-items-end gap-3">
+          <span class="font-semibold text-color-secondary w-1rem md:pb-2">{{ i + 1 }}</span>
+          <div class="flex-1 flex flex-column gap-1">
+            <label class="text-sm font-medium" [for]="'category-en-' + i">{{ "name (english)" | translate }}</label>
+            <input
+              pInputText
+              [id]="'category-en-' + i"
+              class="w-full"
+              maxlength="40"
+              placeholder="e.g. Treatment rooms"
+              [class.ng-invalid]="showCategoryErrors() && isUnnamed(category)"
+              [class.ng-dirty]="showCategoryErrors() && isUnnamed(category)"
+              [(ngModel)]="category.name_en"
+              (ngModelChange)="refreshCategoryOptions()"
+            />
+          </div>
+          <div class="flex-1 flex flex-column gap-1" dir="rtl">
+            <label class="text-sm font-medium" [for]="'category-ar-' + i">{{ "name (arabic)" | translate }}</label>
+            <input
+              pInputText
+              [id]="'category-ar-' + i"
+              class="w-full"
+              maxlength="40"
+              placeholder="مثال: غرف العلاج"
+              [class.ng-invalid]="showCategoryErrors() && isUnnamed(category)"
+              [class.ng-dirty]="showCategoryErrors() && isUnnamed(category)"
+              [(ngModel)]="category.name_ar"
+              (ngModelChange)="refreshCategoryOptions()"
+            />
+          </div>
+          <span class="text-sm text-color-secondary white-space-nowrap md:pb-2">
+            {{ photoCountKey(photosIn(category.id)) | translate: { n: photosIn(category.id) } }}
+          </span>
+          <div class="flex gap-2">
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-secondary p-button-outlined"
+              icon="pi pi-arrow-up"
+              [disabled]="first"
+              [attr.aria-label]="'move up' | translate"
+              [attr.title]="'move up' | translate"
+              (click)="moveCategory(i, -1)"
+            ></button>
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-secondary p-button-outlined"
+              icon="pi pi-arrow-down"
+              [disabled]="last"
+              [attr.aria-label]="'move down' | translate"
+              [attr.title]="'move down' | translate"
+              (click)="moveCategory(i, 1)"
+            ></button>
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-danger p-button-outlined"
+              icon="pi pi-trash"
+              [attr.aria-label]="'delete category' | translate"
+              [attr.title]="'delete category' | translate"
+              (click)="removeCategory(i)"
+            ></button>
+          </div>
+        </li>
+      }
+    </ol>
+    @if (showCategoryErrors() && hasUnnamedCategory()) {
+      <p class="mt-2 mb-0 text-sm text-red-600">
+        {{ "give each category a name in english or arabic, or delete it." | translate }}
+      </p>
+    }
+    <button
+      pButton
+      type="button"
+      class="p-button-sm p-button-outlined mt-3"
+      icon="pi pi-plus"
+      [label]="'add category' | translate"
+      [disabled]="categories().length >= maxCategories"
+      (click)="addCategory()"
+    ></button>
+    @if (categories().length >= maxCategories) {
+      <span class="ml-2 text-xs text-color-secondary">{{ "up to 12 categories." | translate }}</span>
+    }
 
     <p-divider />
 
@@ -136,15 +232,15 @@
               <input pInputText [id]="'caption-ar-' + i" class="w-full" maxlength="120" [(ngModel)]="photo.caption_ar" placeholder="مثال: الاستقبال" />
             </div>
             <div class="col-12 sm:col-6 flex flex-column gap-1">
-              <label class="text-sm font-medium" [for]="'area-' + i">{{ "area (filter)" | translate }}</label>
+              <label class="text-sm font-medium" [for]="'area-' + i">{{ "category (filter)" | translate }}</label>
               <p-select
                 [inputId]="'area-' + i"
-                [options]="areaOptions"
+                [options]="categoryOptions"
                 optionLabel="label"
                 optionValue="value"
                 [(ngModel)]="photo.area"
                 [showClear]="true"
-                [placeholder]="'choose an area' | translate"
+                [placeholder]="'choose a category' | translate"
                 appendTo="body"
                 styleClass="w-full"
               />
