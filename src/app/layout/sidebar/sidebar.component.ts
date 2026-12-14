@@ -181,6 +181,16 @@ export default class SidebarComponent {
       title: 'Content',
       items: [
         {
+          name: 'Services',
+          routerlink: 'services',
+          visible: this.#checkVisibility([
+            'CEO',
+            'SUPER_ADMIN',
+            'CONTENT_MANAGER',
+            'SYSTEM_ADMIN',
+          ]),
+        },
+        {
           name: 'Blogs',
           routerlink: 'blogs',
           visible: this.#checkVisibility([

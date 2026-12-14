@@ -12,12 +12,14 @@ import { sectionOneRoutes } from '@pages/section-one/section-one.routes';
 import { sectionReviewsRoutes } from '@pages/section-reviews/section-reviews.routes';
 import { sectionThreeRoutes } from '@pages/section-three/section-three.routes';
 import { sectionTwoRoutes } from '@pages/section-two/section-two.routes';
+import { servicesRoutes } from '@pages/services/services.routes';
 import { userRoutes } from '@pages/users/user.routes';
 
 export default [
   ...generalSettingsRoutes,
   ...sectionOneRoutes,
   ...sectionTwoRoutes,
+  ...servicesRoutes,
   ...blogRoutes,
   ...beforeAfterRoutes,
   ...CategoriesRoutes,

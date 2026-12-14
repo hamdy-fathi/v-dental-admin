@@ -1,0 +1,453 @@
+<p-card styleClass="border-bottom-3 border-primary">
+  <div class="flex align-items-center justify-content-between flex-wrap gap-3 mb-2">
+    <div class="flex align-items-center gap-2 min-w-0">
+      <button
+        pButton
+        type="button"
+        class="p-button-sm p-button-text p-button-secondary"
+        icon="pi pi-arrow-left"
+        [label]="'all services' | translate"
+        (click)="leave()"
+      ></button>
+      <h2 class="font-semibold text-lg line-height-2 m-0 white-space-nowrap overflow-hidden text-overflow-ellipsis">
+        @if (isNew) {
+          {{ "new service" | translate }}
+        } @else {
+          {{ content.en.name || content.ar.name || ("untitled service" | translate) }}
+        }
+      </h2>
+    </div>
+    @if (!isNew && !loading() && !loadFailed()) {
+      <a class="text-sm white-space-nowrap" [href]="pageUrl()" target="_blank" rel="noopener">
+        {{ "view the page" | translate }} <i class="pi pi-external-link text-xs"></i>
+      </a>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="flex justify-content-center align-items-center" style="min-height: 200px">
+      <app-spinner />
+    </div>
+  } @else if (loadFailed()) {
+    <div class="flex flex-column align-items-center gap-3 text-center py-6">
+      <i class="pi pi-exclamation-triangle text-4xl text-orange-500"></i>
+      <p class="m-0 font-medium">{{ "this service could not be loaded. it may have been deleted." | translate }}</p>
+      <div class="flex gap-2">
+        <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-refresh" [label]="'try again' | translate" (click)="load()"></button>
+        <a pButton routerLink="/services" class="p-button-sm p-button-outlined p-button-secondary" [label]="'all services' | translate"></a>
+      </div>
+    </div>
+  } @else {
+    <p-divider />
+
+    <!-- Address, visibility and photo: shared by both languages. -->
+    <div class="grid">
+      <div class="col-12 lg:col-6 flex flex-column gap-3">
+        <div class="flex flex-column gap-1">
+          <label class="text-sm font-medium" for="service-slug">{{ "page address" | translate }}</label>
+          @if (isNew) {
+            <div class="flex align-items-center gap-1" dir="ltr">
+              <span class="text-color-secondary">/services/</span>
+              <input
+                pInputText
+                id="service-slug"
+                class="flex-1"
+                maxlength="80"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="gum-treatment"
+                [class.ng-invalid]="showErrors() && !!slugProblem()"
+                [class.ng-dirty]="showErrors() && !!slugProblem()"
+                [(ngModel)]="slug"
+                (ngModelChange)="onSlugInput()"
+              />
+            </div>
+            @if (showErrors() && slugProblem(); as problem) {
+              <small class="text-red-600">{{ problem | translate }}</small>
+            }
+            <small class="text-color-secondary">
+              {{ "filled in from the english name. it can't be changed after the service is created, so links and google keep working." | translate }}
+            </small>
+          } @else {
+            <div class="flex align-items-center gap-2" dir="ltr">
+              <i class="pi pi-lock text-color-secondary text-sm"></i>
+              <span id="service-slug">/services/{{ slug }}</span>
+            </div>
+            <small class="text-color-secondary">
+              {{ "the address can't be changed, so links and google keep working." | translate }}
+            </small>
+          }
+        </div>
+        <label for="service-active" class="flex align-items-center gap-2 cursor-pointer">
+          <p-toggleswitch inputId="service-active" [(ngModel)]="isActive" />
+          <span class="font-medium">{{ "show on the website" | translate }}</span>
+        </label>
+      </div>
+
+      <div class="col-12 lg:col-6 flex flex-column gap-2">
+        <span class="text-sm font-medium">{{ "photo" | translate }}</span>
+        <div class="flex align-items-start gap-3 flex-wrap">
+          @if (image(); as path) {
+            <img [src]="mediaUrl(path)" alt="" class="service-photo border-round-lg" />
+          } @else {
+            <span class="service-photo border-round-lg surface-200 flex align-items-center justify-content-center">
+              <i class="pi pi-image text-2xl text-color-secondary"></i>
+            </span>
+          }
+          <div class="flex flex-column gap-2">
+            <input
+              #photoInput
+              type="file"
+              class="hidden"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="uploadImage(photoInput.files); photoInput.value = ''"
+            />
+            <button
+              pButton
+              type="button"
+              class="p-button-sm p-button-outlined"
+              icon="pi pi-upload"
+              [loading]="uploading()"
+              [label]="(image() ? 'replace photo' : 'upload photo') | translate"
+              (click)="photoInput.click()"
+            ></button>
+            @if (image()) {
+              <button
+                pButton
+                type="button"
+                class="p-button-sm p-button-text p-button-danger"
+                icon="pi pi-times"
+                [label]="'remove photo' | translate"
+                (click)="image.set(null)"
+              ></button>
+            }
+          </div>
+        </div>
+        @if (uploadFailed()) {
+          <small class="text-orange-600">
+            {{ "not uploaded (not a jpg/png/webp image, larger than 10 mb, or the upload failed):" | translate }} {{ uploadFailed() }}
+          </small>
+        }
+        <small class="text-color-secondary">
+          {{ "shown on the services page, at the top of the treatment's page and when the page is shared. a wide photo, at least 1200 px across. without one, the team photo is used." | translate }}
+        </small>
+      </div>
+    </div>
+
+    <p-divider />
+
+    <p-tabs [value]="tab()" (valueChange)="tab.set($any($event))">
+      <p-tablist>
+        @for (lang of languages; track lang) {
+          <p-tab [value]="lang">
+            {{ (lang === "en" ? "english" : "arabic") | translate }}
+            @if (showErrors() && langHasProblems(lang)) {
+              <i class="pi pi-exclamation-circle text-red-500 ml-2"></i>
+            }
+          </p-tab>
+        }
+      </p-tablist>
+      <p-tabpanels>
+        @for (lang of languages; track lang) {
+          <p-tabpanel [value]="lang">
+            <!-- Only the fields follow the language's direction; labels and hints stay in the admin's. -->
+            @let dir = lang === "ar" ? "rtl" : "ltr";
+            <div class="flex flex-column gap-3">
+              <!-- Card -->
+              <h3 class="text-base font-semibold mt-2 mb-0">{{ "name and card" | translate }}</h3>
+              <div class="grid">
+                <div class="col-12 md:col-6 flex flex-column gap-1">
+                  <label class="text-sm font-medium" [for]="'name-' + lang">{{ "name" | translate }} *</label>
+                  <input
+                    pInputText
+                    [attr.dir]="dir"
+                    [id]="'name-' + lang"
+                    class="w-full"
+                    maxlength="80"
+                    [class.ng-invalid]="showErrors() && nameMissing()"
+                    [class.ng-dirty]="showErrors() && nameMissing()"
+                    [(ngModel)]="content[lang].name"
+                    (ngModelChange)="lang === 'en' && onEnglishName()"
+                  />
+                  @if (showErrors() && nameMissing()) {
+                    <small class="text-red-600">{{ "give the service a name in english or arabic." | translate }}</small>
+                  }
+                </div>
+                <div class="col-12 md:col-6 flex flex-column gap-1">
+                  <label class="text-sm font-medium" [for]="'short-' + lang">{{ "short name" | translate }}</label>
+                  <input
+                    pInputText
+                    [attr.dir]="dir"
+                    [id]="'short-' + lang"
+                    class="w-full"
+                    maxlength="40"
+                    [(ngModel)]="content[lang].short"
+                    [placeholder]="content[lang].name"
+                  />
+                  <small class="text-color-secondary">{{ "for the “jump to” links on the services page. empty: the name." | translate }}</small>
+                </div>
+                <div class="col-12 flex flex-column gap-1">
+                  <label class="text-sm font-medium" [for]="'summary-' + lang">{{ "one-line summary" | translate }}</label>
+                  <input pInputText [attr.dir]="dir" [id]="'summary-' + lang" class="w-full" maxlength="250" [(ngModel)]="content[lang].summary" />
+                  <small class="text-color-secondary">{{ "on the branch pages and under “other treatments”." | translate }}</small>
+                </div>
+                <div class="col-12 flex flex-column gap-1">
+                  <label class="text-sm font-medium" [for]="'description-' + lang">{{ "description" | translate }}</label>
+                  <textarea pTextarea [attr.dir]="dir" [id]="'description-' + lang" class="w-full" rows="4" maxlength="2000" [(ngModel)]="content[lang].description"></textarea>
+                  <small class="text-color-secondary">{{ "on the services page and under “about the treatment”." | translate }}</small>
+                </div>
+                <div class="col-12 md:col-6 flex flex-column gap-1">
+                  <label class="text-sm font-medium" [for]="'book-' + lang">{{ "booking button" | translate }}</label>
+                  <input pInputText [attr.dir]="dir" [id]="'book-' + lang" class="w-full" maxlength="60" [(ngModel)]="content[lang].book" [placeholder]="bookDefault[lang]" />
+                  <small class="text-color-secondary">{{ "opens whatsapp with a booking message for this treatment." | translate }}</small>
+                </div>
+              </div>
+
+              <div class="flex flex-column gap-2">
+                <span class="text-sm font-medium">{{ "who it's for" | translate }}</span>
+                @for (point of content[lang].good_for; track $index; let i = $index, first = $first, last = $last) {
+                  <div class="flex align-items-center gap-2">
+                    <input
+                      pInputText
+                      [attr.dir]="dir"
+                      class="flex-1"
+                      maxlength="200"
+                      [attr.aria-label]="('who it\'s for' | translate) + ' ' + (i + 1)"
+                      [(ngModel)]="content[lang].good_for[i]"
+                    />
+                    <button pButton type="button" class="p-button-sm p-button-secondary p-button-outlined" icon="pi pi-arrow-up" [disabled]="first" [attr.aria-label]="'move up' | translate" [attr.title]="'move up' | translate" (click)="move(content[lang].good_for, i, -1)"></button>
+                    <button pButton type="button" class="p-button-sm p-button-secondary p-button-outlined" icon="pi pi-arrow-down" [disabled]="last" [attr.aria-label]="'move down' | translate" [attr.title]="'move down' | translate" (click)="move(content[lang].good_for, i, 1)"></button>
+                    <button pButton type="button" class="p-button-sm p-button-danger p-button-outlined" icon="pi pi-trash" [attr.aria-label]="'delete' | translate" [attr.title]="'delete' | translate" (click)="removeAt(content[lang].good_for, i)"></button>
+                  </div>
+                }
+                <div>
+                  <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-plus" [label]="'add point' | translate" [disabled]="content[lang].good_for.length >= limits.goodFor" (click)="addPoint(lang)"></button>
+                </div>
+                <small class="text-color-secondary">{{ "the “is it right for you?” list. three short points work best." | translate }}</small>
+              </div>
+
+              <p-divider />
+
+              <!-- Top of the treatment's page -->
+              <h3 class="text-base font-semibold m-0">{{ "top of the page" | translate }}</h3>
+              <div class="flex flex-column gap-1">
+                <label class="text-sm font-medium" [for]="'h1-' + lang">{{ "page heading" | translate }}</label>
+                <input pInputText [attr.dir]="dir" [id]="'h1-' + lang" class="w-full" maxlength="120" [(ngModel)]="content[lang].h1" [placeholder]="content[lang].name" />
+                <small class="text-color-secondary">{{ "the big heading at the top. naming the treatment and the areas helps google. empty: the name." | translate }}</small>
+              </div>
+              <div class="flex flex-column gap-1">
+                <label class="text-sm font-medium" [for]="'lead-' + lang">{{ "intro" | translate }}</label>
+                <textarea pTextarea [attr.dir]="dir" [id]="'lead-' + lang" class="w-full" rows="3" maxlength="600" [(ngModel)]="content[lang].lead" [placeholder]="content[lang].summary"></textarea>
+                <small class="text-color-secondary">{{ "one or two sentences under the heading. empty: the summary." | translate }}</small>
+              </div>
+
+              <p-divider />
+
+              <!-- Steps -->
+              <h3 class="text-base font-semibold m-0">
+                {{ "how the treatment works" | translate }}
+                <span class="text-color-secondary font-normal">({{ content[lang].steps.length }})</span>
+              </h3>
+              <ol class="list-none p-0 m-0 flex flex-column gap-2">
+                @for (step of content[lang].steps; track step; let i = $index, first = $first, last = $last) {
+                  <li class="border-1 surface-border border-round-xl p-3 flex flex-column md:flex-row gap-3">
+                    <span class="font-semibold text-color-secondary w-1rem pt-1">{{ i + 1 }}</span>
+                    <div class="flex-1 flex flex-column gap-2">
+                      <input
+                        pInputText
+                        [attr.dir]="dir"
+                        class="w-full"
+                        maxlength="150"
+                        [placeholder]="'step title' | translate"
+                        [attr.aria-label]="('step title' | translate) + ' ' + (i + 1)"
+                        [class.ng-invalid]="showErrors() && stepUntitled(lang, i)"
+                        [class.ng-dirty]="showErrors() && stepUntitled(lang, i)"
+                        [(ngModel)]="step.title"
+                      />
+                      <textarea
+                        pTextarea
+                        [attr.dir]="dir"
+                        class="w-full"
+                        rows="2"
+                        maxlength="1500"
+                        [placeholder]="'what happens in this step' | translate"
+                        [attr.aria-label]="('step text' | translate) + ' ' + (i + 1)"
+                        [(ngModel)]="step.text"
+                      ></textarea>
+                      @if (showErrors() && stepUntitled(lang, i)) {
+                        <small class="text-red-600">{{ "give this step a title, or delete it." | translate }}</small>
+                      }
+                    </div>
+                    <div class="flex md:flex-column gap-2 justify-content-end">
+                      <button pButton type="button" class="p-button-sm p-button-secondary p-button-outlined" icon="pi pi-arrow-up" [disabled]="first" [attr.aria-label]="'move up' | translate" [attr.title]="'move up' | translate" (click)="move(content[lang].steps, i, -1)"></button>
+                      <button pButton type="button" class="p-button-sm p-button-secondary p-button-outlined" icon="pi pi-arrow-down" [disabled]="last" [attr.aria-label]="'move down' | translate" [attr.title]="'move down' | translate" (click)="move(content[lang].steps, i, 1)"></button>
+                      <button pButton type="button" class="p-button-sm p-button-danger p-button-outlined" icon="pi pi-trash" [attr.aria-label]="'delete step' | translate" [attr.title]="'delete step' | translate" (click)="removeAt(content[lang].steps, i)"></button>
+                    </div>
+                  </li>
+                }
+              </ol>
+              <div>
+                <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-plus" [label]="'add step' | translate" [disabled]="content[lang].steps.length >= limits.steps" (click)="addStep(lang)"></button>
+              </div>
+              <small class="text-color-secondary">{{ "without steps, this part of the page is left out." | translate }}</small>
+
+              <p-divider />
+
+              <!-- Questions -->
+              <h3 class="text-base font-semibold m-0">
+                {{ "questions" | translate }}
+                <span class="text-color-secondary font-normal">({{ content[lang].faqs.length }})</span>
+              </h3>
+              <ol class="list-none p-0 m-0 flex flex-column gap-2">
+                @for (faq of content[lang].faqs; track faq; let i = $index, first = $first, last = $last) {
+                  <li class="border-1 surface-border border-round-xl p-3 flex flex-column md:flex-row gap-3">
+                    <span class="font-semibold text-color-secondary w-1rem pt-1">{{ i + 1 }}</span>
+                    <div class="flex-1 flex flex-column gap-2">
+                      <input
+                        pInputText
+                        [attr.dir]="dir"
+                        class="w-full"
+                        maxlength="300"
+                        [placeholder]="'question' | translate"
+                        [attr.aria-label]="('question' | translate) + ' ' + (i + 1)"
+                        [class.ng-invalid]="showErrors() && faqIncomplete(lang, i) && !faq.question.trim()"
+                        [class.ng-dirty]="showErrors() && faqIncomplete(lang, i) && !faq.question.trim()"
+                        [(ngModel)]="faq.question"
+                      />
+                      <textarea
+                        pTextarea
+                        [attr.dir]="dir"
+                        class="w-full"
+                        rows="3"
+                        maxlength="3000"
+                        [placeholder]="'answer' | translate"
+                        [attr.aria-label]="('answer' | translate) + ' ' + (i + 1)"
+                        [class.ng-invalid]="showErrors() && faqIncomplete(lang, i) && !faq.answer.trim()"
+                        [class.ng-dirty]="showErrors() && faqIncomplete(lang, i) && !faq.answer.trim()"
+                        [(ngModel)]="faq.answer"
+                      ></textarea>
+                      @if (showErrors() && faqIncomplete(lang, i)) {
+                        <small class="text-red-600">{{ "each question needs an answer, or delete it." | translate }}</small>
+                      }
+                    </div>
+                    <div class="flex md:flex-column gap-2 justify-content-end">
+                      <button pButton type="button" class="p-button-sm p-button-secondary p-button-outlined" icon="pi pi-arrow-up" [disabled]="first" [attr.aria-label]="'move up' | translate" [attr.title]="'move up' | translate" (click)="move(content[lang].faqs, i, -1)"></button>
+                      <button pButton type="button" class="p-button-sm p-button-secondary p-button-outlined" icon="pi pi-arrow-down" [disabled]="last" [attr.aria-label]="'move down' | translate" [attr.title]="'move down' | translate" (click)="move(content[lang].faqs, i, 1)"></button>
+                      <button pButton type="button" class="p-button-sm p-button-danger p-button-outlined" icon="pi pi-trash" [attr.aria-label]="'delete question' | translate" [attr.title]="'delete question' | translate" (click)="removeAt(content[lang].faqs, i)"></button>
+                    </div>
+                  </li>
+                }
+              </ol>
+              <div>
+                <button pButton type="button" class="p-button-sm p-button-outlined" icon="pi pi-plus" [label]="'add question' | translate" [disabled]="content[lang].faqs.length >= limits.faqs" (click)="addFaq(lang)"></button>
+              </div>
+              <small class="text-color-secondary">
+                {{ "the first question also appears in the faq on the services page. a question about cost is added to every page automatically." | translate }}
+              </small>
+
+              <p-divider />
+
+              <!-- Google -->
+              <h3 class="text-base font-semibold m-0">{{ "google" | translate }}</h3>
+              <div class="flex flex-column gap-1">
+                <label class="text-sm font-medium" [for]="'seo-title-' + lang">{{ "title in google" | translate }}</label>
+                <input
+                  pInputText
+                  [attr.dir]="dir"
+                  [id]="'seo-title-' + lang"
+                  class="w-full"
+                  maxlength="120"
+                  [(ngModel)]="content[lang].seo_title"
+                  [placeholder]="content[lang].name ? content[lang].name + ' – V Dental Clinics' : ''"
+                />
+                <small [class]="content[lang].seo_title.trim().length > 60 ? 'text-orange-600' : 'text-color-secondary'">
+                  {{ content[lang].seo_title.trim().length }} / 60 · {{ "google cuts titles longer than about 60 characters." | translate }}
+                </small>
+              </div>
+              <div class="flex flex-column gap-1">
+                <label class="text-sm font-medium" [for]="'seo-description-' + lang">{{ "description in google" | translate }}</label>
+                <textarea
+                  pTextarea
+                  [attr.dir]="dir"
+                  [id]="'seo-description-' + lang"
+                  class="w-full"
+                  rows="3"
+                  maxlength="300"
+                  [(ngModel)]="content[lang].seo_description"
+                  [placeholder]="content[lang].summary"
+                ></textarea>
+                @let descriptionLength = content[lang].seo_description.trim().length;
+                <small
+                  [class]="descriptionLength && (descriptionLength < 120 || descriptionLength > 155) ? 'text-orange-600' : 'text-color-secondary'"
+                >
+                  {{ descriptionLength }} · {{ "aim for 120–155 characters. empty: the summary." | translate }}
+                </small>
+              </div>
+            </div>
+          </p-tabpanel>
+        }
+      </p-tabpanels>
+    </p-tabs>
+
+    <p-divider />
+
+    <!-- Links: shared by both languages. -->
+    <h3 class="text-base font-semibold mt-0 mb-1">{{ "links on the page" | translate }}</h3>
+    <div class="grid">
+      <div class="col-12 flex flex-column gap-1">
+        <label class="text-sm font-medium" for="service-guides">{{ "“read our guide” article" | translate }}</label>
+        <p-multiselect
+          inputId="service-guides"
+          [options]="blogOptions"
+          optionLabel="label"
+          optionValue="value"
+          [(ngModel)]="blogSlugs"
+          [filter]="true"
+          display="chip"
+          [selectionLimit]="10"
+          [placeholder]="'choose articles' | translate"
+          appendTo="body"
+          styleClass="w-full"
+        />
+        <small class="text-color-secondary">{{ "links to the first of these articles that is published." | translate }}</small>
+      </div>
+      <div class="col-12 md:col-6 flex flex-column gap-1">
+        <label class="text-sm font-medium" for="service-doctors">{{ "specialists: words in the doctor's title" | translate }}</label>
+        <input pInputText id="service-doctors" class="w-full" dir="ltr" placeholder="implant, oral surgery" [(ngModel)]="doctorKeywords" />
+        <small class="text-color-secondary">
+          {{ "doctors whose title (in section doctors) contains one of these words are shown as specialists. separate with commas." | translate }}
+        </small>
+      </div>
+      <div class="col-12 md:col-6 flex flex-column gap-1">
+        <label class="text-sm font-medium" for="service-cases">{{ "before & after: words in the case description" | translate }}</label>
+        <input pInputText id="service-cases" class="w-full" placeholder="implant, زراعة" [(ngModel)]="caseKeywords" />
+        <small class="text-color-secondary">
+          {{ "a before & after case whose description contains these words shows on this treatment. separate with commas." | translate }}
+        </small>
+      </div>
+    </div>
+
+    <div class="mt-4 pt-4 border-top-1 border-300 flex align-items-center justify-content-end flex-wrap gap-2">
+      @if (showErrors() && hasProblems()) {
+        <span class="text-sm text-red-600 mr-auto">{{ "some fields need attention (marked in red)." | translate }}</span>
+      }
+      <button
+        pButton
+        type="button"
+        class="capitalize text-base p-button-sm p-button-outlined p-button-secondary"
+        [label]="'cancel' | translate"
+        [disabled]="saving()"
+        (click)="leave()"
+      ></button>
+      <button
+        pButton
+        type="button"
+        class="capitalize text-base p-button-sm p-button-success w-13rem bg-primary-color border-none shadow-none"
+        [loading]="saving()"
+        [disabled]="uploading()"
+        [label]="(isNew ? 'create service' : 'save changes') | translate"
+        (click)="save()"
+      ></button>
+    </div>
+  }
+</p-card>
